@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+from datetime import timedelta
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -137,13 +138,21 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
-        'club_app.authentication.CookieTokenAuthentication',
+        'club_app.authentication.JWTAuthentication',
     ],
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }
 
 SPECTACULAR_SETTINGS = {
     'TITLE': 'API Club App',
-    'DESCRIPTION': 'Documentación de la API de gestión de jugadores con autenticación en Cookies y Blacklist.',
+    'DESCRIPTION': 'API de gestión de jugadores. Autenticación JWT (Access + Refresh Token): hacer login en /api/login/, copiar el campo access y pegarlo en Authorize (jwtAuth).',
     'VERSION': '1.0.0',
+}
+
+# JWT (djangorestframework-simplejwt): Access 15 min, Refresh 7 días.
+# La sesión persiste mientras el Refresh siga vigente (cookies con max_age).
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
+    'AUTH_HEADER_TYPES': ('Bearer',),
 }
