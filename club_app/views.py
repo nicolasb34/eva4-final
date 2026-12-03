@@ -1,222 +1,210 @@
-import secrets
-from datetime import timedelta
 from django.contrib.auth import authenticate
-from django.shortcuts import render
-from django.utils import timezone
+from django.shortcuts import render, redirect
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes, authentication_classes
+from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import extend_schema, OpenApiExample, inline_serializer
+from rest_framework import serializers
+from rest_framework_simplejwt.utils import datetime_from_epoch
 
-from .authentication import hashear_token
-from .models import Jugador, TokenActivo, TokenListaNegra
+from .authentication import (
+    emitir_tokens, renovar_access, resolver_sesion, revocar_sesion, hashear_token,
+    obtener_access, set_cookie_access, set_cookie_refresh,
+)
+from .decorators import login_requerido
+from .models import Jugador, TokenActivo
 from .serializers import JugadorSerializer
 
 
 # ==========================================
-# 1. VISTAS DEL FRONTEND (Renderizan los HTML)
+# 1. VISTAS DEL FRONTEND (protegidas con el decorador login_requerido)
 # ==========================================
+@login_requerido
 def vista_inicio(request):
     return render(request, 'club_app/inicio.html')
 
 def vista_login(request):
-    return render(request, 'club_app/login.html')
+    # Si ya hay una sesión válida (aunque se haya cerrado el navegador), no pide login de nuevo
+    try:
+        _, nuevo_access = resolver_sesion(request)
+    except AuthenticationFailed:
+        return render(request, 'club_app/login.html')
+    response = redirect('front_inicio')
+    if nuevo_access:
+        set_cookie_access(response, nuevo_access)
+    return response
 
+@login_requerido
 def vista_crear(request):
     return render(request, 'club_app/crear.html')
 
+@login_requerido
 def vista_detalle(request, pk):
     return render(request, 'club_app/detalle.html', {'pk': pk})
 
+@login_requerido
 def vista_editar(request, pk):
     return render(request, 'club_app/editar.html', {'pk': pk})
 
+@login_requerido
 def vista_eliminar(request, pk):
     return render(request, 'club_app/eliminar.html', {'pk': pk})
 
 
 # ==========================================
-# 2. AUTENTICACIÓN CON ACCESS + REFRESH COOKIES Y BLACKLIST
+# 2. AUTENTICACIÓN JWT (ACCESS + REFRESH) CON SESIONES EN BD Y LISTA NEGRA
 # ==========================================
+ErrorSerializer = inline_serializer('Error', {'error': serializers.CharField()})
+MensajeSerializer = inline_serializer('Mensaje', {'mensaje': serializers.CharField()})
+
+
 @extend_schema(
-    request={
-        'application/json': {
-            'type': 'object',
-            'properties': {
-                'username': {'type': 'string'},
-                'password': {'type': 'string'},
-            },
-            'required': ['username', 'password'],
-        }
+    tags=['auth'],
+    request=inline_serializer('LoginRequest', {
+        'username': serializers.CharField(),
+        'password': serializers.CharField(),
+    }),
+    responses={
+        200: inline_serializer('LoginResponse', {
+            'mensaje': serializers.CharField(),
+            'access': serializers.CharField(help_text='Access Token JWT (15 min). Usar como Authorization: Bearer <access>'),
+            'refresh': serializers.CharField(help_text='Refresh Token JWT (7 días). Usar en /api/refresh/'),
+            'access_expira_en': serializers.DateTimeField(),
+            'refresh_expira_en': serializers.DateTimeField(),
+        }),
+        400: ErrorSerializer,
+        401: ErrorSerializer,
     },
-    responses={200: {'description': 'Login exitoso. Cookies access_token y refresh_token establecidas.'}}
+    examples=[OpenApiExample('Login', value={'username': 'admin', 'password': 'admin123'}, request_only=True)],
 )
 @api_view(['POST'])
 @authentication_classes([])
 @permission_classes([AllowAny])
 def api_login(request):
-    """Crea access_token y refresh_token, los guarda hasheados en BD y los envía en cookies HttpOnly."""
+    """Valida credenciales, genera Access y Refresh Token (JWT), los registra en la BD y los devuelve en el JSON y en cookies HttpOnly."""
     username = request.data.get('username')
     password = request.data.get('password')
+    if not username or not password:
+        return Response({'error': 'Debe enviar username y password.'}, status=status.HTTP_400_BAD_REQUEST)
 
     user = authenticate(username=username, password=password)
     if not user:
         return Response({'error': 'Credenciales inválidas'}, status=status.HTTP_401_UNAUTHORIZED)
 
-    # 1. Crear Access Token (15 minutos)
-    raw_access = secrets.token_urlsafe(32)
-    expira_access = timezone.now() + timedelta(minutes=15)
-    TokenActivo.objects.create(
-        user=user,
-        token_hash=hashear_token(raw_access),
-        tipo='access',
-        expira_en=expira_access
-    )
-
-    # 2. Crear Refresh Token (7 días)
-    raw_refresh = secrets.token_urlsafe(32)
-    expira_refresh = timezone.now() + timedelta(days=7)
-    TokenActivo.objects.create(
-        user=user,
-        token_hash=hashear_token(raw_refresh),
-        tipo='refresh',
-        expira_en=expira_refresh
-    )
-
+    access, refresh = emitir_tokens(user)
     response = Response({
         'mensaje': 'Login exitoso',
-        'access_expira_en': expira_access,
-        'refresh_expira_en': expira_refresh
+        'access': str(access),
+        'refresh': str(refresh),
+        'access_expira_en': datetime_from_epoch(access['exp']),
+        'refresh_expira_en': datetime_from_epoch(refresh['exp']),
     }, status=status.HTTP_200_OK)
 
-    # Guardar ambos en cookies HttpOnly
-    response.set_cookie('access_token', raw_access, httponly=True, secure=False, samesite='Lax', max_age=3600)
-    response.set_cookie('refresh_token', raw_refresh, httponly=True, secure=False, samesite='Lax', max_age=7*24*3600)
+    # Cookies persistentes (max_age): la sesión sobrevive al cerrar el navegador
+    set_cookie_access(response, access)
+    set_cookie_refresh(response, refresh)
     return response
 
 
+@extend_schema(
+    tags=['auth'],
+    request=inline_serializer('RefreshRequest', {
+        'refresh': serializers.CharField(required=False, help_text='Opcional si se envía la cookie refresh_token'),
+    }),
+    responses={
+        200: inline_serializer('RefreshResponse', {
+            'mensaje': serializers.CharField(),
+            'access': serializers.CharField(),
+            'expira_en': serializers.DateTimeField(),
+        }),
+        401: ErrorSerializer,
+    },
+)
 @api_view(['POST'])
 @authentication_classes([])
 @permission_classes([AllowAny])
 def api_refresh(request):
-    """Valida el refresh_token; si expiró lo manda a la lista negra, si es válido genera un nuevo access_token."""
-    raw_refresh = request.COOKIES.get('refresh_token')
+    """Recibe el Refresh Token (body o cookie). Si es válido emite un Access Token nuevo; si venció o fue revocado, responde 401."""
+    raw_refresh = request.data.get('refresh') or request.COOKIES.get('refresh_token')
     if not raw_refresh:
-        return Response({'error': 'Falta refresh_token'}, status=status.HTTP_401_UNAUTHORIZED)
-
-    refresh_hash = hashear_token(raw_refresh)
-
-    if TokenListaNegra.objects.filter(token_hash=refresh_hash).exists():
-        return Response({'error': 'Refresh token en lista negra. No se puede reutilizar.'}, status=status.HTTP_403_FORBIDDEN)
+        return Response({'error': 'Falta refresh token.'}, status=status.HTTP_401_UNAUTHORIZED)
 
     try:
-        refresh_obj = TokenActivo.objects.select_related('user').get(token_hash=refresh_hash, tipo='refresh')
-    except TokenActivo.DoesNotExist:
-        return Response({'error': 'Refresh token inválido.'}, status=status.HTTP_401_UNAUTHORIZED)
+        _, access = renovar_access(raw_refresh)
+    except AuthenticationFailed as e:
+        return Response({'error': str(e.detail)}, status=status.HTTP_401_UNAUTHORIZED)
 
-    # Si el refresh token expiró, se envía automáticamente a la lista negra
-    if refresh_obj.esta_expirado():
-        TokenListaNegra.objects.get_or_create(
-            token_hash=refresh_hash,
-            defaults={'tipo': 'refresh', 'motivo': 'expirado'}
-        )
-        refresh_obj.delete()
-        return Response({'error': 'Refresh token expirado. Enviado a la lista negra.'}, status=status.HTTP_403_FORBIDDEN)
-
-    # Generar nuevo access_token
-    nuevo_raw_access = secrets.token_urlsafe(32)
-    nueva_expiracion = timezone.now() + timedelta(minutes=15)
-    TokenActivo.objects.create(
-        user=refresh_obj.user,
-        token_hash=hashear_token(nuevo_raw_access),
-        tipo='access',
-        expira_en=nueva_expiracion
-    )
-
-    response = Response({'mensaje': 'Access token renovado', 'expira_en': nueva_expiracion}, status=status.HTTP_200_OK)
-    response.set_cookie('access_token', nuevo_raw_access, httponly=True, secure=False, samesite='Lax', max_age=3600)
+    response = Response({'mensaje': 'Access token renovado', 'access': str(access), 'expira_en': datetime_from_epoch(access['exp'])})
+    set_cookie_access(response, access)
     return response
 
 
+@extend_schema(tags=['auth'], request=None, responses={200: MensajeSerializer})
 @api_view(['POST'])
-@permission_classes([IsAuthenticated])
+@authentication_classes([])
+@permission_classes([AllowAny])
 def api_logout(request):
-    """Envía TODOS los tokens activos del usuario (access y refresh) a la lista negra y borra las cookies."""
-    tokens_usuario = TokenActivo.objects.filter(user=request.user)
+    """Cierra la sesión: manda TODOS los tokens activos del usuario a la lista negra y borra las cookies.
+    Funciona aunque el access ya haya vencido (identifica la sesión por access o refresh)."""
+    candidatos = [obtener_access(request), request.data.get('refresh'), request.COOKIES.get('refresh_token')]
+    hashes = [hashear_token(t) for t in candidatos if t]
+    token_obj = TokenActivo.objects.filter(token_hash__in=hashes).select_related('user').first()
+    if token_obj:
+        revocar_sesion(token_obj.user)
 
-    for token_obj in tokens_usuario:
-        TokenListaNegra.objects.get_or_create(
-            token_hash=token_obj.token_hash,
-            defaults={'tipo': token_obj.tipo, 'motivo': 'logout'}
-        )
-    tokens_usuario.delete()
-
-    response = Response(
-        {'mensaje': 'Sesión cerrada. Access y Refresh tokens enviados a la lista negra.'},
-        status=status.HTTP_200_OK
-    )
+    response = Response({'mensaje': 'Sesión cerrada. Access y Refresh tokens enviados a la lista negra.'})
     response.delete_cookie('access_token', path='/', samesite='Lax')
     response.delete_cookie('refresh_token', path='/', samesite='Lax')
     return response
 
+
 # ==========================================
-# 3. VISTAS DE LA API REST (Devuelven JSON)
+# 3. API REST DE JUGADORES (requiere Access Token)
 # ==========================================
+@extend_schema(methods=['GET'], tags=['jugadores'], responses={200: JugadorSerializer(many=True), 401: ErrorSerializer})
+@extend_schema(methods=['POST'], tags=['jugadores'], request=JugadorSerializer,
+               responses={201: JugadorSerializer, 400: dict, 401: ErrorSerializer})
 @api_view(['GET', 'POST'])
 @permission_classes([IsAuthenticated])
 def gestion_jugadores(request):
-    """Maneja la lista de jugadores y la creación de nuevos (GET, POST)"""
+    """GET: lista todos los jugadores. POST: crea un jugador."""
     if request.method == 'GET':
         jugadores = Jugador.objects.all()
         serializer = JugadorSerializer(jugadores, many=True)
         return Response(serializer.data)
-    
-    elif request.method == 'POST':
-        serializer = JugadorSerializer(data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    serializer = JugadorSerializer(data=request.data)
+    if serializer.is_valid():
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
-@extend_schema(methods=['GET'], responses={200: JugadorSerializer})
-@extend_schema(methods=['PUT'], request=JugadorSerializer, responses={200: JugadorSerializer})
-@extend_schema(
-    methods=['DELETE'],
-    responses={
-        200: {
-            'type': 'object',
-            'properties': {
-                'mensaje': {'type': 'string', 'example': 'Jugador eliminado con éxito.'}
-            }
-        }
-    }
-)
+@extend_schema(methods=['GET'], tags=['jugadores'], responses={200: JugadorSerializer, 401: ErrorSerializer, 404: ErrorSerializer})
+@extend_schema(methods=['PUT'], tags=['jugadores'], request=JugadorSerializer,
+               responses={200: JugadorSerializer, 400: dict, 401: ErrorSerializer, 404: ErrorSerializer})
+@extend_schema(methods=['DELETE'], tags=['jugadores'], responses={200: MensajeSerializer, 401: ErrorSerializer, 404: ErrorSerializer})
 @api_view(['GET', 'PUT', 'DELETE'])
 @permission_classes([IsAuthenticated])
 def detalle_jugador(request, pk):
-    """Maneja las acciones sobre un jugador específico (GET, PUT, DELETE)"""
+    """GET: consulta un jugador por ID. PUT: lo actualiza. DELETE: lo elimina."""
     try:
         jugador = Jugador.objects.get(pk=pk)
     except Jugador.DoesNotExist:
         return Response({'error': 'Jugador no encontrado.'}, status=status.HTTP_404_NOT_FOUND)
 
     if request.method == 'GET':
-        serializer = JugadorSerializer(jugador)
-        return Response(serializer.data)
+        return Response(JugadorSerializer(jugador).data)
 
-    elif request.method == 'PUT':
+    if request.method == 'PUT':
         serializer = JugadorSerializer(jugador, data=request.data)
         if serializer.is_valid():
             serializer.save()
             return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    elif request.method == 'DELETE':
-        nombre = jugador.nombre
-        jugador.delete()
-        return Response(
-            {'mensaje': f"Jugador '{nombre}' eliminado con éxito."},
-            status=status.HTTP_200_OK
-        )
+    nombre = jugador.nombre
+    jugador.delete()
+    return Response({'mensaje': f"Jugador '{nombre}' eliminado con éxito."}, status=status.HTTP_200_OK)
