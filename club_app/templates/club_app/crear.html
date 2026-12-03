@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Añadir Jugador - Club Deportivo</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --navy-dark: #0b1120;
+            --navy-mid: #162032;
+            --emerald: #10b981;
+            --emerald-glow: rgba(16, 185, 129, 0.35);
+            --bg-body: #f1f5f9;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            min-height: 100vh;
+            background-image: radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.06) 0px, transparent 50%),
+                              radial-gradient(at 100% 0%, rgba(59, 130, 246, 0.06) 0px, transparent 50%);
+        }
+
+        /* Navbar */
+        .navbar-club {
+            background: rgba(11, 17, 32, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 0.85rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .brand-icon {
+            width: 38px;
+            height: 38px;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: #ffffff;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.15rem;
+            box-shadow: 0 4px 12px var(--emerald-glow);
+        }
+
+        /* Hero Banner */
+        .hero-banner {
+            background: linear-gradient(135deg, var(--navy-dark) 0%, #1e293b 60%, #064e3b 100%);
+            border-radius: 20px;
+            padding: 2rem 2.25rem;
+            color: #ffffff;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 15px 35px rgba(11, 17, 32, 0.15);
+        }
+        .hero-banner::after {
+            content: '';
+            position: absolute;
+            right: -40px;
+            top: -40px;
+            width: 220px;
+            height: 220px;
+            background: radial-gradient(circle, rgba(16, 185, 129, 0.25) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        /* Tarjeta de Formulario */
+        .form-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 18px;
+            padding: 2rem;
+            box-shadow: 0 8px 30px rgba(15, 23, 42, 0.05);
+        }
+
+        .form-label {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #334155;
+            margin-bottom: 0.45rem;
+        }
+
+        .input-group-custom {
+            position: relative;
+        }
+        .input-group-custom i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 1rem;
+        }
+        .input-group-custom .form-control {
+            padding: 0.72rem 1rem 0.72rem 2.65rem;
+            border-radius: 12px;
+            border: 1px solid #cbd5e1;
+            background-color: #f8fafc;
+            font-size: 0.95rem;
+            transition: all 0.2s ease;
+        }
+        .input-group-custom .form-control:focus {
+            background-color: #ffffff;
+            border-color: var(--emerald);
+            box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.15);
+        }
+
+        /* Switch activo */
+        .form-check-input:checked {
+            background-color: var(--emerald);
+            border-color: var(--emerald);
+        }
+
+        /* Botones */
+        .btn-emerald {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: #fff;
+            border: none;
+            font-weight: 700;
+            padding: 0.75rem 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 6px 18px var(--emerald-glow);
+            transition: all 0.25s ease;
+        }
+        .btn-emerald:hover {
+            color: #fff;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 24px rgba(16, 185, 129, 0.45);
+        }
+
+        .btn-cancel {
+            background: #f1f5f9;
+            color: #475569;
+            border: 1px solid #cbd5e1;
+            font-weight: 600;
+            padding: 0.75rem 1.5rem;
+            border-radius: 12px;
+            transition: all 0.2s ease;
+        }
+        .btn-cancel:hover {
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+
+        /* Tarjeta Vista Previa en Vivo */
+        .preview-card {
+            background: linear-gradient(160deg, var(--navy-dark) 0%, #1e293b 100%);
+            border-radius: 18px;
+            padding: 2rem;
+            color: #ffffff;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 12px 30px rgba(11, 17, 32, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .preview-card::before {
+            content: '';
+            position: absolute;
+            top: -50px;
+            right: -50px;
+            width: 170px;
+            height: 170px;
+            background: radial-gradient(circle, rgba(16, 185, 129, 0.25) 0%, transparent 70%);
+            border-radius: 50%;
+        }
+
+        .preview-dorsal {
+            width: 68px;
+            height: 68px;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.85rem;
+            font-weight: 800;
+            color: #ffffff;
+            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.35);
+        }
+
+        .preview-badge {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            color: #e2e8f0;
+            padding: 0.35rem 0.9rem;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Barra de Navegación -->
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-club sticky-top">
+        <div class="container">
+            <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="/">
+                <span class="brand-icon"><i class="bi bi-trophy-fill"></i></span>
+                <span class="fs-5">Club Deportivo</span>
+            </a>
+            <div class="d-flex align-items-center gap-2">
+                <a href="/" class="btn btn-sm btn-outline-light border-0 opacity-75">
+                    <i class="bi bi-arrow-left me-1"></i>Volver al Inicio
+                </a>
+                <button onclick="cerrarSesion()" class="btn btn-outline-light btn-sm px-3 rounded-pill">
+                    <i class="bi bi-box-arrow-right me-1"></i>Salir
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Contenido Principal -->
+    <div class="container py-4 py-md-5">
+
+        <!-- Hero Banner -->
+        <div class="hero-banner mb-4">
+            <div class="row align-items-center g-3 position-relative" style="z-index: 1;">
+                <div class="col-md-8">
+                    <span class="badge bg-success bg-opacity-25 text-white border border-success border-opacity-50 rounded-pill px-3 py-1 mb-2">
+                        <i class="bi bi-person-plus-fill me-1"></i>Nuevo Registro
+                    </span>
+                    <h2 class="fw-bold mb-1">Añadir Jugador a la Plantilla</h2>
+                    <p class="text-white-50 mb-0">Completa los datos oficiales para incorporar un nuevo integrante al club.</p>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    <a href="/" class="btn btn-outline-light rounded-pill px-4">
+                        <i class="bi bi-arrow-left me-2"></i>Ver Plantilla
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Formulario + Vista Previa -->
+        <div class="row g-4 align-items-start">
+
+            <!-- Columna Formulario -->
+            <div class="col-lg-7">
+                <div class="form-card">
+                    <h5 class="fw-bold mb-1">Datos del Jugador</h5>
+                    <p class="text-muted small mb-4">Todos los campos marcados son obligatorios.</p>
+
+                    <!-- Alerta de feedback -->
+                    <div id="alerta-form" class="alert d-none rounded-3 small" role="alert"></div>
+
+                    <form id="form-crear">
+                        <div class="mb-3">
+                            <label for="nombre" class="form-label">Nombre Completo (máx. 15 caracteres)</label>
+                            <div class="input-group-custom">
+                                <i class="bi bi-person-fill"></i>
+                                <input type="text" id="nombre" class="form-control" maxlength="15" placeholder="Ej. Alexis Sánchez" required>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-7">
+                                <label for="posicion" class="form-label">Posición (máx. 15 caracteres)</label>
+                                <div class="input-group-custom">
+                                    <i class="bi bi-diagram-3-fill"></i>
+                                    <input type="text" id="posicion" class="form-control" maxlength="15" list="lista-posiciones" placeholder="Ej. Delantero" required>
+                                    <datalist id="lista-posiciones">
+                                        <option value="Portero">
+                                        <option value="Defensa Central">
+                                        <option value="Lateral">
+                                        <option value="Mediocampista">
+                                        <option value="Extremo">
+                                        <option value="Delantero">
+                                    </datalist>
+                                </div>
+                            </div>
+
+                            <div class="col-md-5">
+                                <label for="dorsal" class="form-label">Número de Dorsal</label>
+                                <div class="input-group-custom">
+                                    <i class="bi bi-hash"></i>
+                                    <input type="number" id="dorsal" class="form-control" min="1" max="99" placeholder="1 al 99" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4 pt-1">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="activo" checked>
+                                <label class="form-check-label fw-semibold small text-dark" for="activo">
+                                    Jugador activo en la plantilla actual
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2 pt-2">
+                            <button type="submit" id="btn-guardar" class="btn btn-emerald flex-grow-1">
+                                <i class="bi bi-check-circle-fill me-2"></i>Guardar Jugador
+                            </button>
+                            <a href="/" class="btn btn-cancel">Cancelar</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Columna Vista Previa en Vivo -->
+            <div class="col-lg-5">
+                <div class="preview-card">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <span class="small text-uppercase fw-bold text-white-50" style="letter-spacing: 0.08em;">
+                            Vista Previa de Ficha
+                        </span>
+                        <span id="prev-estado" class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-50 rounded-pill px-3">
+                            Activo
+                        </span>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-3 mb-4">
+                        <div class="preview-dorsal" id="prev-dorsal">#</div>
+                        <div>
+                            <h4 class="fw-bold mb-1" id="prev-nombre">Nombre del Jugador</h4>
+                            <span class="preview-badge">
+                                <i class="bi bi-circle-fill text-success" style="font-size: 7px;"></i>
+                                <span id="prev-posicion">Posición</span>
+                            </span>
+                        </div>
+                    </div>
+
+                    <hr class="border-secondary border-opacity-25 my-3">
+                    <div class="d-flex justify-content-between small text-white-50">
+                        <span><i class="bi bi-shield-fill-check text-success me-1"></i>Club Deportivo</span>
+                        <span>Temporada Oficial</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const inputNombre = document.getElementById('nombre');
+        const inputPosicion = document.getElementById('posicion');
+        const inputDorsal = document.getElementById('dorsal');
+        const inputActivo = document.getElementById('activo');
+        const alerta = document.getElementById('alerta-form');
+        const btnGuardar = document.getElementById('btn-guardar');
+
+        // Bloquear números al escribir + actualizar vista previa en tiempo real
+        inputNombre.addEventListener('input', () => {
+            inputNombre.value = inputNombre.value.replace(/[0-9]/g, '');
+            document.getElementById('prev-nombre').textContent = inputNombre.value.trim() || 'Nombre del Jugador';
+        });
+        inputPosicion.addEventListener('input', () => {
+            inputPosicion.value = inputPosicion.value.replace(/[0-9]/g, '');
+            document.getElementById('prev-posicion').textContent = inputPosicion.value.trim() || 'Posición';
+        });
+        inputDorsal.addEventListener('input', () => {
+            document.getElementById('prev-dorsal').textContent = inputDorsal.value || '#';
+        });
+        inputActivo.addEventListener('change', () => {
+            const badge = document.getElementById('prev-estado');
+            if (inputActivo.checked) {
+                badge.textContent = 'Activo';
+                badge.className = 'badge bg-success bg-opacity-25 text-success border border-success border-opacity-50 rounded-pill px-3';
+            } else {
+                badge.textContent = 'Inactivo';
+                badge.className = 'badge bg-secondary bg-opacity-25 text-light border border-secondary rounded-pill px-3';
+            }
+        });
+
+        // Envío del formulario a la API con Cookie HttpOnly
+        document.getElementById('form-crear').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            alerta.classList.add('d-none');
+
+            const nombre = inputNombre.value.trim();
+            const posicion = inputPosicion.value.trim();
+            const dorsal = parseInt(inputDorsal.value, 10);
+
+            if (nombre.length > 15) {
+                alerta.className = 'alert alert-warning rounded-3 small';
+                alerta.innerHTML = '<i class="bi bi-exclamation-circle-fill me-2"></i>El nombre no puede tener más de 15 caracteres.';
+                return;
+            }
+
+            if (posicion.length > 15) {
+                alerta.className = 'alert alert-warning rounded-3 small';
+                alerta.innerHTML = '<i class="bi bi-exclamation-circle-fill me-2"></i>La posición no puede tener más de 15 caracteres.';
+                return;
+            }
+
+            if (/\d/.test(nombre)) {
+                alerta.className = 'alert alert-warning rounded-3 small';
+                alerta.innerHTML = '<i class="bi bi-exclamation-circle-fill me-2"></i>El nombre no puede contener números.';
+                return;
+            }
+
+            if (/\d/.test(posicion)) {
+                alerta.className = 'alert alert-warning rounded-3 small';
+                alerta.innerHTML = '<i class="bi bi-exclamation-circle-fill me-2"></i>La posición no puede contener números.';
+                return;
+            }
+
+            if (isNaN(dorsal) || dorsal < 1 || dorsal > 99) {
+                alerta.className = 'alert alert-warning rounded-3 small';
+                alerta.innerHTML = '<i class="bi bi-exclamation-circle-fill me-2"></i>El dorsal debe ser un número entre 1 y 99.';
+                return;
+            }
+
+            btnGuardar.disabled = true;
+            btnGuardar.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Guardando...';
+
+            const payload = {
+                nombre: nombre,
+                posicion: posicion,
+                dorsal: dorsal,
+                activo: inputActivo.checked
+            };
+
+            try {
+                const response = await fetch('/api/jugadores/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify(payload)
+                });
+
+                if (response.status === 401 || response.status === 403) {
+                    window.location.href = '/login/';
+                    return;
+                }
+
+                if (response.ok) {
+                    alerta.className = 'alert alert-success rounded-3 small';
+                    alerta.innerHTML = '<i class="bi bi-check-circle-fill me-2"></i>Jugador registrado con éxito. Redirigiendo...';
+                    setTimeout(() => { window.location.href = '/'; }, 800);
+                } else {
+                    const errData = await response.json();
+                    alerta.className = 'alert alert-danger rounded-3 small';
+                    alerta.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-2"></i>Error al guardar: ' + JSON.stringify(errData);
+                    btnGuardar.disabled = false;
+                    btnGuardar.innerHTML = '<i class="bi bi-check-circle-fill me-2"></i>Guardar Jugador';
+                }
+            } catch (error) {
+                alerta.className = 'alert alert-danger rounded-3 small';
+                alerta.innerHTML = '<i class="bi bi-wifi-off me-2"></i>Error de conexión con la API.';
+                btnGuardar.disabled = false;
+                btnGuardar.innerHTML = '<i class="bi bi-check-circle-fill me-2"></i>Guardar Jugador';
+            }
+        });
+
+        // Cerrar sesión
+        async function cerrarSesion() {
+            try {
+                await fetch('/api/logout/', {
+                    method: 'POST',
+                    credentials: 'include'
+                });
+            } catch (error) {
+                console.error('Error al cerrar sesión:', error);
+            } finally {
+                window.location.href = '/login/';
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iniciar Sesión - Club Deportivo</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --navy-dark: #070c18;
+            --navy-mid: #0f172a;
+            --emerald: #10b981;
+            --emerald-glow: rgba(16, 185, 129, 0.4);
+            --blue-glow: rgba(59, 130, 246, 0.3);
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            background: radial-gradient(circle at 20% 20%, rgba(16, 185, 129, 0.22) 0%, transparent 45%),
+                        radial-gradient(circle at 80% 80%, rgba(59, 130, 246, 0.22) 0%, transparent 48%),
+                        linear-gradient(145deg, #070c18 0%, #0f172a 55%, #062c24 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Cuadrícula táctica sutil */
+        body::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 46px 46px;
+            pointer-events: none;
+        }
+
+        /* Orbes luminosos animados */
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            pointer-events: none;
+            animation: floatOrb 8s ease-in-out infinite alternate;
+        }
+        .orb-1 {
+            width: 340px;
+            height: 340px;
+            background: rgba(16, 185, 129, 0.28);
+            top: -90px;
+            left: -70px;
+        }
+        .orb-2 {
+            width: 320px;
+            height: 320px;
+            background: rgba(59, 130, 246, 0.26);
+            bottom: -90px;
+            right: -70px;
+            animation-delay: -4s;
+        }
+
+        @keyframes floatOrb {
+            0%   { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(24px, -24px) scale(1.08); }
+        }
+
+        /* Tarjeta principal */
+        .login-card {
+            width: 100%;
+            max-width: 430px;
+            background: rgba(255, 255, 255, 0.97);
+            backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 26px;
+            padding: 2.75rem 2.4rem 2.35rem;
+            box-shadow: 0 30px 70px rgba(0, 0, 0, 0.45),
+                        0 0 0 1px rgba(16, 185, 129, 0.15);
+            position: relative;
+            z-index: 2;
+            overflow: hidden;
+            animation: cardEntrance 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* Barra degradada superior */
+        .login-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, #10b981 0%, #3b82f6 100%);
+        }
+
+        @keyframes cardEntrance {
+            from { opacity: 0; transform: translateY(20px) scale(0.98); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .brand-logo {
+            width: 62px;
+            height: 62px;
+            margin: 0 auto 1.15rem;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: #ffffff;
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.75rem;
+            box-shadow: 0 12px 26px var(--emerald-glow);
+        }
+
+        .form-label {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #334155;
+            margin-bottom: 0.45rem;
+        }
+
+        .input-group-custom {
+            position: relative;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+            font-size: 1.05rem;
+            pointer-events: none;
+            transition: color 0.2s ease;
+        }
+
+        .form-control-custom {
+            width: 100%;
+            background: #f8fafc;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 0.88rem 1rem 0.88rem 2.85rem;
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: var(--text-main);
+            transition: all 0.2s ease;
+        }
+
+        .form-control-custom:focus {
+            outline: none;
+            background: #ffffff;
+            border-color: var(--emerald);
+            box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.15);
+        }
+
+        .input-group-custom:focus-within .input-icon {
+            color: var(--emerald);
+        }
+
+        .toggle-pass {
+            position: absolute;
+            right: 0.85rem;
+            top: 50%;
+            transform: translateY(-50%);
+            background: transparent;
+            border: none;
+            color: #94a3b8;
+            cursor: pointer;
+            padding: 0.25rem;
+            font-size: 1.1rem;
+            transition: color 0.2s ease;
+        }
+        .toggle-pass:hover {
+            color: var(--text-main);
+        }
+
+        .btn-login {
+            width: 100%;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: #ffffff;
+            border: none;
+            border-radius: 14px;
+            padding: 0.95rem 1.5rem;
+            font-size: 0.98rem;
+            font-weight: 700;
+            letter-spacing: 0.01em;
+            box-shadow: 0 12px 26px var(--emerald-glow);
+            transition: all 0.25s ease;
+            cursor: pointer;
+        }
+
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 16px 32px rgba(16, 185, 129, 0.5);
+        }
+
+        .btn-login:active {
+            transform: translateY(0);
+        }
+
+        .btn-login:disabled {
+            opacity: 0.75;
+            cursor: not-allowed;
+            transform: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+
+    <main class="login-card">
+        <div class="text-center mb-4">
+            <div class="brand-logo">
+                <i class="bi bi-trophy-fill"></i>
+            </div>
+            <h2 class="fw-bold mb-1 text-dark" style="letter-spacing: -0.02em;">Club Deportivo</h2>
+            <p class="text-muted small mb-0">Inicia sesión para continuar</p>
+        </div>
+
+        <!-- Alerta de Feedback -->
+        <div id="alerta-login" class="alert d-none rounded-3 small py-2 px-3 mb-3" role="alert"></div>
+
+        <!-- Formulario -->
+        <form id="form-login" novalidate>
+            <div class="mb-3">
+                <label for="username" class="form-label">Usuario</label>
+                <div class="input-group-custom">
+                    <i class="bi bi-person-fill input-icon"></i>
+                    <input
+                        type="text"
+                        id="username"
+                        class="form-control-custom"
+                        placeholder="Ej: admin"
+                        autocomplete="username"
+                        required
+                    >
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label for="password" class="form-label">Contraseña</label>
+                <div class="input-group-custom">
+                    <i class="bi bi-lock-fill input-icon"></i>
+                    <input
+                        type="password"
+                        id="password"
+                        class="form-control-custom pe-5"
+                        placeholder="••••••••"
+                        autocomplete="current-password"
+                        required
+                    >
+                    <button type="button" class="toggle-pass" id="btn-toggle-pass" aria-label="Mostrar contraseña">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                </div>
+            </div>
+
+            <button type="submit" id="btn-submit" class="btn-login">
+                <span>Ingresar</span>
+                <i class="bi bi-arrow-right ms-2"></i>
+            </button>
+        </form>
+    </main>
+
+    <script>
+        const form = document.getElementById('form-login');
+        const alerta = document.getElementById('alerta-login');
+        const btnSubmit = document.getElementById('btn-submit');
+        const inputPass = document.getElementById('password');
+        const btnTogglePass = document.getElementById('btn-toggle-pass');
+
+        // Mostrar / ocultar contraseña
+        btnTogglePass.addEventListener('click', () => {
+            const esPassword = inputPass.type === 'password';
+            inputPass.type = esPassword ? 'text' : 'password';
+            btnTogglePass.innerHTML = esPassword
+                ? '<i class="bi bi-eye-slash"></i>'
+                : '<i class="bi bi-eye"></i>';
+        });
+
+        // Enviar credenciales a la API
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            alerta.classList.add('d-none');
+
+            const username = document.getElementById('username').value.trim();
+            const password = inputPass.value;
+
+            if (!username || !password) {
+                alerta.className = 'alert alert-warning rounded-3 small py-2 px-3 mb-3';
+                alerta.innerHTML = '<i class="bi bi-exclamation-circle-fill me-2"></i>Completa tu usuario y contraseña.';
+                return;
+            }
+
+            btnSubmit.disabled = true;
+            btnSubmit.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Verificando...';
+
+            try {
+                const response = await fetch('/api/login/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ username, password })
+                });
+
+                if (response.ok) {
+                    alerta.className = 'alert alert-success rounded-3 small py-2 px-3 mb-3';
+                    alerta.innerHTML = '<i class="bi bi-check-circle-fill me-2"></i>¡Acceso concedido! Redirigiendo...';
+                    setTimeout(() => { window.location.href = '/'; }, 650);
+                } else {
+                    const data = await response.json().catch(() => ({}));
+                    const mensaje = data.detail || data.error || 'Usuario o contraseña incorrectos.';
+                    alerta.className = 'alert alert-danger rounded-3 small py-2 px-3 mb-3';
+                    alerta.innerHTML = `<i class="bi bi-x-circle-fill me-2"></i>${mensaje}`;
+                    btnSubmit.disabled = false;
+                    btnSubmit.innerHTML = '<span>Ingresar</span><i class="bi bi-arrow-right ms-2"></i>';
+                }
+            } catch (error) {
+                alerta.className = 'alert alert-danger rounded-3 small py-2 px-3 mb-3';
+                alerta.innerHTML = '<i class="bi bi-wifi-off me-2"></i>Error de conexión con el servidor.';
+                btnSubmit.disabled = false;
+                btnSubmit.innerHTML = '<span>Ingresar</span><i class="bi bi-arrow-right ms-2"></i>';
+            }
+        });
+    </script>
+</body>
+</html>

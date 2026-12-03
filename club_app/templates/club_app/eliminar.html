@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eliminar Jugador - Club Deportivo</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --navy-dark: #0b1120;
+            --navy-mid: #162032;
+            --emerald: #10b981;
+            --emerald-glow: rgba(16, 185, 129, 0.35);
+            --danger: #ef4444;
+            --danger-glow: rgba(239, 68, 68, 0.32);
+            --bg-body: #f1f5f9;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            min-height: 100vh;
+            background-image: radial-gradient(at 0% 0%, rgba(239, 68, 68, 0.06) 0px, transparent 50%),
+                              radial-gradient(at 100% 0%, rgba(15, 23, 42, 0.05) 0px, transparent 50%);
+        }
+
+        /* Navbar */
+        .navbar-club {
+            background: rgba(11, 17, 32, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 0.85rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .brand-icon {
+            width: 38px;
+            height: 38px;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: #ffffff;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.15rem;
+            box-shadow: 0 4px 12px var(--emerald-glow);
+        }
+
+        /* Hero Banner */
+        .hero-banner {
+            background: linear-gradient(135deg, var(--navy-dark) 0%, #1e293b 55%, #7f1d1d 100%);
+            border-radius: 20px;
+            padding: 2rem 2.25rem;
+            color: #ffffff;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 15px 35px rgba(11, 17, 32, 0.15);
+        }
+        .hero-banner::after {
+            content: '';
+            position: absolute;
+            right: -40px;
+            top: -40px;
+            width: 220px;
+            height: 220px;
+            background: radial-gradient(circle, rgba(239, 68, 68, 0.28) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        /* Tarjeta de Confirmación */
+        .delete-card {
+            background: #ffffff;
+            border: 1px solid #fecaca;
+            border-radius: 20px;
+            padding: 2.25rem;
+            box-shadow: 0 10px 30px rgba(239, 68, 68, 0.08);
+            max-width: 680px;
+            margin: 0 auto;
+        }
+
+        .warning-icon-box {
+            width: 68px;
+            height: 68px;
+            background: #fef2f2;
+            color: #dc2626;
+            border: 1px solid #fecaca;
+            border-radius: 18px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            margin-bottom: 1.25rem;
+        }
+
+        /* Resumen del Jugador a Eliminar */
+        .player-summary {
+            background: linear-gradient(160deg, var(--navy-dark) 0%, #1e293b 100%);
+            border-radius: 16px;
+            padding: 1.5rem;
+            color: #ffffff;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .dorsal-delete {
+            width: 58px;
+            height: 58px;
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #ffffff;
+            box-shadow: 0 8px 20px var(--danger-glow);
+            flex-shrink: 0;
+        }
+
+        /* Botones */
+        .btn-danger-grad {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            color: #fff;
+            border: none;
+            font-weight: 700;
+            padding: 0.78rem 1.6rem;
+            border-radius: 12px;
+            box-shadow: 0 6px 18px var(--danger-glow);
+            transition: all 0.25s ease;
+        }
+        .btn-danger-grad:hover {
+            color: #fff;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 24px rgba(239, 68, 68, 0.45);
+        }
+
+        .btn-cancel {
+            background: #f1f5f9;
+            color: #475569;
+            border: 1px solid #cbd5e1;
+            font-weight: 600;
+            padding: 0.78rem 1.6rem;
+            border-radius: 12px;
+            transition: all 0.2s ease;
+        }
+        .btn-cancel:hover {
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Barra de Navegación -->
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-club sticky-top">
+        <div class="container">
+            <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="/">
+                <span class="brand-icon"><i class="bi bi-trophy-fill"></i></span>
+                <span class="fs-5">Club Deportivo</span>
+            </a>
+            <div class="d-flex align-items-center gap-2">
+                <a href="/" class="btn btn-sm btn-outline-light border-0 opacity-75">
+                    <i class="bi bi-arrow-left me-1"></i>Volver al Inicio
+                </a>
+                <button onclick="cerrarSesion()" class="btn btn-outline-light btn-sm px-3 rounded-pill">
+                    <i class="bi bi-box-arrow-right me-1"></i>Salir
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Contenido Principal -->
+    <div class="container py-4 py-md-5">
+
+        <!-- Hero Banner -->
+        <div class="hero-banner mb-4">
+            <div class="row align-items-center g-3 position-relative" style="z-index: 1;">
+                <div class="col-md-8">
+                    <span class="badge bg-danger bg-opacity-25 text-white border border-danger border-opacity-50 rounded-pill px-3 py-1 mb-2">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i>Zona de Peligro
+                    </span>
+                    <h2 class="fw-bold mb-1">Eliminar Jugador</h2>
+                    <p class="text-white-50 mb-0">Confirma si deseas dar de baja definitivamente a este integrante del club.</p>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    <a href="/" class="btn btn-outline-light rounded-pill px-4">
+                        <i class="bi bi-arrow-left me-2"></i>Ver Plantilla
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Estado de Carga -->
+        <div id="cargando-datos" class="delete-card text-center py-5">
+            <div class="spinner-border text-danger mb-3" role="status"></div>
+            <p class="text-muted mb-0 fw-medium">Cargando ficha del jugador...</p>
+        </div>
+
+        <!-- Tarjeta de Confirmación (oculta hasta cargar) -->
+        <div id="contenido-eliminar" class="delete-card d-none">
+            <div class="text-center mb-4">
+                <div class="warning-icon-box">
+                    <i class="bi bi-trash3-fill"></i>
+                </div>
+                <h4 class="fw-bold mb-2">¿Estás seguro de eliminar este jugador?</h4>
+                <p class="text-muted small mb-0">
+                    Esta acción eliminará el registro de forma permanente de la base de datos y no se puede deshacer.
+                </p>
+            </div>
+
+            <!-- Alerta de feedback -->
+            <div id="alerta-delete" class="alert d-none rounded-3 small" role="alert"></div>
+
+            <!-- Resumen visual del jugador -->
+            <div class="player-summary mb-4">
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="dorsal-delete" id="del-dorsal">#</div>
+                        <div>
+                            <h5 class="fw-bold mb-1" id="del-nombre">Nombre del Jugador</h5>
+                            <span class="badge bg-light bg-opacity-10 text-light border border-light border-opacity-25 rounded-pill px-3">
+                                <i class="bi bi-diagram-3-fill me-1 text-danger"></i>
+                                <span id="del-posicion">Posición</span>
+                            </span>
+                        </div>
+                    </div>
+                    <span class="badge bg-light bg-opacity-10 text-white-50 border border-light border-opacity-25" id="del-id">
+                        Ficha #-
+                    </span>
+                </div>
+            </div>
+
+            <!-- Botones de confirmación -->
+            <div class="d-flex flex-wrap gap-2">
+                <button id="btn-confirmar" onclick="confirmarEliminacion()" class="btn btn-danger-grad flex-grow-1">
+                    <i class="bi bi-trash-fill me-2"></i>Sí, Eliminar Permanentemente
+                </button>
+                <a href="/" class="btn btn-cancel">Cancelar</a>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Extraer el ID del jugador desde la URL (/eliminar/12/)
+        const partesUrl = window.location.pathname.split('/').filter(Boolean);
+        const jugadorId = partesUrl[partesUrl.length - 1];
+
+        const alerta = document.getElementById('alerta-delete');
+        const btnConfirmar = document.getElementById('btn-confirmar');
+
+        // 1. Cargar datos del jugador para confirmar
+        async function cargarJugador() {
+            try {
+                const response = await fetch(`/api/jugadores/${jugadorId}/`, {
+                    method: 'GET',
+                    credentials: 'include'
+                });
+
+                if (response.status === 401 || response.status === 403) {
+                    window.location.href = '/login/';
+                    return;
+                }
+
+                if (!response.ok) {
+                    throw new Error('No se encontró el jugador');
+                }
+
+                const j = await response.json();
+
+                document.getElementById('del-dorsal').textContent = j.dorsal;
+                document.getElementById('del-nombre').textContent = j.nombre;
+                document.getElementById('del-posicion').textContent = j.posicion;
+                document.getElementById('del-id').textContent = `Ficha #${j.id}`;
+
+                document.getElementById('cargando-datos').classList.add('d-none');
+                document.getElementById('contenido-eliminar').classList.remove('d-none');
+            } catch (error) {
+                document.getElementById('cargando-datos').innerHTML = `
+                    <i class="bi bi-exclamation-triangle-fill text-danger fs-1 d-block mb-2"></i>
+                    <p class="text-danger fw-semibold mb-3">No se pudo cargar la ficha del jugador solicitado.</p>
+                    <a href="/" class="btn btn-cancel">Volver al Inicio</a>
+                `;
+            }
+        }
+
+        // 2. Enviar DELETE a la API con Cookie HttpOnly
+        async function confirmarEliminacion() {
+            alerta.classList.add('d-none');
+            btnConfirmar.disabled = true;
+            btnConfirmar.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Eliminando...';
+
+            try {
+                const response = await fetch(`/api/jugadores/${jugadorId}/`, {
+                    method: 'DELETE',
+                    credentials: 'include'
+                });
+
+                if (response.status === 401 || response.status === 403) {
+                    window.location.href = '/login/';
+                    return;
+                }
+
+                if (response.ok) {
+                    alerta.className = 'alert alert-success rounded-3 small';
+                    alerta.innerHTML = '<i class="bi bi-check-circle-fill me-2"></i>Jugador eliminado correctamente. Redirigiendo...';
+                    setTimeout(() => { window.location.href = '/'; }, 800);
+                } else {
+                    alerta.className = 'alert alert-danger rounded-3 small';
+                    alerta.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-2"></i>No se pudo eliminar el jugador.';
+                    btnConfirmar.disabled = false;
+                    btnConfirmar.innerHTML = '<i class="bi bi-trash-fill me-2"></i>Sí, Eliminar Permanentemente';
+                }
+            } catch (error) {
+                alerta.className = 'alert alert-danger rounded-3 small';
+                alerta.innerHTML = '<i class="bi bi-wifi-off me-2"></i>Error de conexión con la API.';
+                btnConfirmar.disabled = false;
+                btnConfirmar.innerHTML = '<i class="bi bi-trash-fill me-2"></i>Sí, Eliminar Permanentemente';
+            }
+        }
+
+        // Cerrar sesión
+        async function cerrarSesion() {
+            try {
+                await fetch('/api/logout/', {
+                    method: 'POST',
+                    credentials: 'include'
+                });
+            } catch (error) {
+                console.error('Error al cerrar sesión:', error);
+            } finally {
+                window.location.href = '/login/';
+            }
+        }
+
+        cargarJugador();
+    </script>
+</body>
+</html>
